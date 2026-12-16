@@ -867,13 +867,24 @@ input[type=range] {
   border-radius: 14px;
   padding: 18px 22px;
   max-height: 82vh;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
   box-shadow: 0 10px 40px var(--shadow);
   min-width: 420px;
 }
 
+/* title with the close hint right next to it */
+#helpBox .help-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
 #helpBox h3 {
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 16px;
   color: var(--accent);
 }
@@ -886,22 +897,40 @@ input[type=range] {
   color: var(--muted);
 }
 
+/* newspaper columns: the sections flow on without gaps */
 #helpBox .help-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: 4px 34px;
+  columns: 380px 2;
+  column-gap: 34px;
   width: min(900px, 88vw);
 }
 
+/* the key column has one common width, only wider where a section's keys need it */
 #helpBox .help-section {
   break-inside: avoid;
+  display: grid;
+  grid-template-columns: minmax(150px, max-content) 1fr;
+  column-gap: 14px;
+}
+
+#helpBox .help-section h4 {
+  grid-column: 1 / -1;
 }
 
 #helpBox .help-row {
-  display: grid;
-  grid-template-columns: 170px 1fr;
-  gap: 12px;
+  display: contents;
+}
+
+#helpBox .help-row > span {
   padding: 3px 0;
+}
+
+#helpBox .key-joiner {
+  color: var(--muted);
+  white-space: pre;
+}
+
+#helpBox .mouse-action {
+  color: var(--muted);
 }
 
 #helpBox kbd {
@@ -915,10 +944,8 @@ input[type=range] {
 }
 
 #helpBox .close-hint {
-  margin-top: 14px;
   color: var(--muted);
   font-size: 12px;
-  text-align: center;
 }
 
 /* ==========================================================================

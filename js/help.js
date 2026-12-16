@@ -88,15 +88,28 @@ const HELP = [
 
 const escapeHtml = text => text.replace(/[&<>]/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[character]));
 
+// Each key gets its own key cap, mouse actions stay plain text: "Ctrl + click" → [Ctrl] + click
+const KEY_NAMES = new Set(['Ctrl', 'Shift', 'Alt', 'Esc', 'Enter', 'Del', 'Backspace', 'Space', 'Arrow keys']);
+const isKeyName = part => KEY_NAMES.has(part) || part.length === 1;
+const KEY_JOINERS = /( \+ | \/ | – )/;          // kept in the split result (odd positions)
+
+function keysHtml(keys){
+  return keys.split(KEY_JOINERS).map((part, index) => {
+    if (index % 2) return `<span class="key-joiner">${escapeHtml(part)}</span>`;
+    if (isKeyName(part)) return `<kbd>${escapeHtml(part)}</kbd>`;
+    return `<span class="mouse-action">${escapeHtml(part)}</span>`;
+  }).join('');
+}
+
 function helpSectionHtml([title, rows]){
   const rowHtml = ([keys, what]) =>
-    `<div class="help-row"><span><kbd>${escapeHtml(keys)}</kbd></span><span>${escapeHtml(what)}</span></div>`;
+    `<div class="help-row"><span>${keysHtml(keys)}</span><span>${escapeHtml(what)}</span></div>`;
   return `<div class="help-section"><h4>${escapeHtml(title)}</h4>${rows.map(rowHtml).join('')}</div>`;
 }
 
-$('#helpBox').innerHTML = '<h3>Commands</h3>'
-  + `<div class="help-columns">${HELP.map(helpSectionHtml).join('')}</div>`
-  + '<div class="close-hint">Click anywhere to close</div>';
+$('#helpBox').innerHTML = '<div class="help-header"><h3>Commands</h3>'
+  + '<span class="close-hint">Esc or click anywhere to close</span></div>'
+  + `<div class="help-columns">${HELP.map(helpSectionHtml).join('')}</div>`;
 
 const helpOverlay = $('#helpOverlay');
 const isHelpOpen = () => helpOverlay.classList.contains('show');
