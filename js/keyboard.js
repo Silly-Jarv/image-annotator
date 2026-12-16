@@ -8,7 +8,7 @@
 // whileTyping:   also works in a note;  preventDefault: stops the browser's own action
 const SHORTCUTS = [
   {keys:['ctrl+o'], run:chooseImage, whileTyping:true, button:'#openButton', label:'Ctrl+O'},
-  {keys:['ctrl+s'], run:saveToOriginalFolder, whileTyping:true, menuItem:'#saveToOriginalFolder', label:'Ctrl+S'},
+  {keys:['ctrl+s'], run:saveToDownloads, whileTyping:true, menuItem:'#saveToDownloads', label:'Ctrl+S'},
   {keys:['ctrl+shift+s'], run:saveAs, whileTyping:true, menuItem:'#saveAs', label:'Ctrl+Shift+S'},
   {keys:['ctrl+shift+c'], run:copyToClipboard, whileTyping:true, menuItem:'#copyImage', label:'Ctrl+Shift+C'},
 

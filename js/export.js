@@ -130,25 +130,26 @@ const SAVE_TYPES = [
   {description:'JPEG image', accept:{'image/jpeg':['.jpg', '.jpeg']}},
 ];
 
-function saveToOriginalFolder(){
-  if (doc.fileHandle) return save({startIn:doc.fileHandle});
-  if (doc.image && window.showSaveFilePicker) toast('Original folder unknown (pasted image) – please choose a location.');
-  return save({id:'image-save'});
+// Save: straight into the browser's download folder, no dialog
+async function saveToDownloads(){
+  if (!canExport()) return;
+  await downloadExport();
 }
 
-function saveAs(){
-  return save({id:'image-save'});
+// Save as: a dialog where the user picks folder and name (it starts in the last folder used)
+async function saveAs(){
+  if (!canExport()) return;
+  if (window.showSaveFilePicker) await saveWithDialog({id:'image-save'});
+  else await downloadExport();                  // browsers without a save dialog (e.g. Firefox)
 }
 
-// location: where the save dialog starts ({startIn} or a remembered {id})
-async function save(location){
+function canExport(){
   if (!doc.image){
     toast('No image loaded.');
-    return;
+    return false;
   }
   commitNoteBeingEdited();
-  if (window.showSaveFilePicker) await saveWithDialog(location);
-  else await downloadExport();
+  return true;
 }
 
 async function saveWithDialog(location){
@@ -166,7 +167,7 @@ async function saveWithDialog(location){
   }
 }
 
-// browsers without a save dialog (e.g. Firefox): a regular download
+// a regular download into the browser's download folder
 async function downloadExport(){
   const name = exportName();
   const blob = await toBlob(renderExport(null), 'image/png');
@@ -174,15 +175,11 @@ async function downloadExport(){
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   markSaved();
-  toast('Downloaded: ' + name + ' (browser download folder)', 4000);
+  toast('Saved to the download folder: ' + name, 4000);
 }
 
 async function copyToClipboard(){
-  if (!doc.image){
-    toast('No image loaded.');
-    return;
-  }
-  commitNoteBeingEdited();
+  if (!canExport()) return;
   try {
     await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(renderExport(null), 'image/png')})]);
     toast('Image copied to clipboard.');
@@ -191,6 +188,6 @@ async function copyToClipboard(){
   }
 }
 
-$('#saveToOriginalFolder').onclick = saveToOriginalFolder;
+$('#saveToDownloads').onclick = saveToDownloads;
 $('#saveAs').onclick = saveAs;
 $('#copyImage').onclick = copyToClipboard;
