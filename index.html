@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Annotator 1.5</title>
+<link rel="stylesheet" href="css/image-annotator.css">
+</head>
+<body>
+<div id="app">
+  <div id="main">
+    <div id="stage">
+      <div id="emptyHint">
+        <b>No image loaded</b>
+        Click “Open image”, drag an image here<br>or paste one with <b style="display:inline;font-size:inherit">Ctrl+V</b>.
+        <br><button class="primary" id="emptyOpenButton">Open image …</button>
+      </div>
+      <canvas id="imageCanvas"></canvas>
+      <canvas id="shapeLayer"></canvas>
+      <div id="analysisBar" class="floating floating-bar"></div>
+      <div id="selectionPopup" class="popup"><div class="color-dots"></div><input type="range" id="selectionWidth" min="1" max="20" title="Line width"><span id="selectionWidthValue"></span></div>
+      <div id="pipetteTip"><div class="color-preview"><i></i></div><div><b class="hex"></b><br><span class="rgb"></span><br><span class="muted position"></span></div></div>
+      <div id="zoomLabel" class="floating" title="Current zoom">100%</div>
+      <div id="helpBar" class="floating floating-bar"><button id="helpButton" title="Shortcuts (hover) / all commands (click)"><span class="icon" data-icon="icon_help"></span></button></div>
+      <div id="viewBar" class="floating floating-bar">
+        <button id="zoomOut" title="Zoom out {key}"><span class="icon" data-icon="icon_zoom_out"></span></button>
+        <button id="zoomIn" title="Zoom in {key}"><span class="icon" data-icon="icon_zoom_in"></span></button>
+        <span class="bar-divider"></span>
+        <button id="fitWindow" title="Fit to window {key}"><span class="icon" data-icon="icon_fit_window"></span></button>
+        <button id="zoom100" title="Zoom to 100% {key}"><span class="icon" data-icon="icon_zoom_100"></span></button>
+        <span class="bar-divider"></span>
+        <button id="invertColors" title="Invert colours {key}"><span class="icon" data-icon="icon_invert"></span></button>
+      </div>
+    </div>
+
+    <div id="sidebar">
+      <div class="section-title">Notes <small>Text for each number</small></div>
+      <div id="notes"></div>
+      <div id="historyPanel" class="collapsed">
+        <div class="section-title" id="historyHeader" title="Click to open / close"><span><span class="chevron">▸</span> History</span><small id="historyInfo"></small></div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottomBar">
+    <div class="group">
+      <button class="primary" id="openButton" title="Open an image from disk {key}"><span class="icon" data-icon="icon_open_image"></span>Open image</button>
+    </div>
+    <div class="divider"></div>
+
+    <div class="group" id="toolButtons">
+      <button class="tool" data-tool="pan" title="Move the image / canvas {key}"><span class="icon" data-icon="icon_hand"></span></button>
+      <button class="tool" data-tool="select" title="Select / move {key} – Ctrl+mouseclick to add/remove"><span class="icon" data-icon="icon_select"></span></button>
+      <button class="tool" data-tool="rect" title="Rectangle {key}"><span class="icon" data-icon="icon_rect"></span></button>
+      <button class="tool" data-tool="arrow" title="Arrow {key}"><span class="icon" data-icon="icon_arrow"></span></button>
+      <button class="tool" data-tool="ellipse" title="Circle / ellipse {key}"><span class="icon" data-icon="icon_ellipse"></span></button>
+      <button class="tool" data-tool="polygon" title="Polygon {key} – mouseclick the first point (or Enter / double-click) to close"><span class="icon" data-icon="icon_polygon"></span></button>
+      <button class="tool" data-tool="free" title="Freehand {key}"><span class="icon" data-icon="icon_freehand"></span></button>
+    </div>
+    <div class="divider"></div>
+
+    <div class="group" id="colorSwatches"></div>
+    <div class="divider"></div>
+
+    <div class="group" title="Line width">
+      <span>Width</span>
+      <input type="range" id="widthSlider" min="1" max="20" value="4">
+      <span id="widthValue">4</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="group">
+      <button id="undoButton" title="Undo {key}">↶ Undo</button>
+      <button id="redoButton" title="Redo {key}">↷ Redo</button>
+    </div>
+    <div class="divider"></div>
+
+    <div class="group">
+      <div class="menu-wrap">
+        <button id="deleteButton" data-menu><span class="icon" data-icon="icon_delete"></span>Delete ▾</button>
+        <div class="menu">
+          <button id="deleteAnnotations">Delete my annotations</button>
+          <button id="deleteSelectedShapes">Delete selected shapes</button>
+          <button id="clearEverything" class="danger">Clear everything (empty canvas)</button>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button id="doneButton" class="primary" data-menu><span class="icon" data-icon="icon_done"></span>Done ▾</button>
+        <div class="menu">
+          <button id="saveToOriginalFolder"><span class="icon" data-icon="icon_save"></span>Save</button>
+          <button id="saveAs"><span class="icon" data-icon="icon_save_as"></span>Save as …</button>
+          <button id="copyImage"><span class="icon" data-icon="icon_copy"></span>Copy to clipboard</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="fileInfo"></div>
+  </div>
+</div>
+<input type="file" id="fileInput" accept="image/*" hidden>
+<div id="toast"></div>
+<div id="colorPopup" class="popup"></div>
+<div id="snippetPopup" class="popup"></div>
+<div id="helpOverlay"><div id="helpBox"></div></div>
+
+<!-- order matters: each file may use what the files above it define -->
+<script src="js/helpers.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/state.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/shape-types.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/history.js"></script>
+<script src="js/view.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/render.js"></script>
+<script src="js/polygon.js"></script>
+<script src="js/hit-testing.js"></script>
+<script src="js/selection.js"></script>
+<script src="js/linking.js"></script>
+<script src="js/pointer.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/toolbar.js"></script>
+<script src="js/menus.js"></script>
+<script src="js/loading.js"></script>
+<script src="js/export.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/help.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

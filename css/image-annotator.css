@@ -1,0 +1,947 @@
+/* Image annotator – styles
+   Order: variables → base → shared controls → image area → sidebar → bottom bar
+          → popups → help → toast
+   A later rule wins over an earlier one with the same weight, so shared rules come first. */
+
+/* ==========================================================================
+   Variables
+   ========================================================================== */
+:root {
+  /* All colours of the page. Shape colours and the export are in js/settings.js. */
+  /* surfaces */
+  --bg: #161616;
+  --bar: #0d0d0d;
+  --panel: #1f1f1f;
+  --panel2: #2a2a2a;
+  --panel3: #333;
+  --floating-bg: rgba(13, 13, 13, .85);
+  --tooltip-bg: rgba(13, 13, 13, .92);
+  --popup-bg: rgba(18, 18, 18, .7);
+  --popup-hover: rgba(255, 255, 255, .12);
+  --help-bg: rgba(22, 22, 22, .9);
+  --backdrop: rgba(0, 0, 0, .45);
+  --selected-bg: #2b2519;
+
+  /* text and lines */
+  --text: #ececec;
+  --muted: #9b9b9b;
+  --border: #3a3a3a;
+  --border-strong: #555;
+  --danger: #ff5a5a;
+  --preview-border: #888;
+  --color-dot-border: rgba(255, 255, 255, .4);
+
+  /* accent (amber) – also the selection and marquee colour on the image (read by js/settings.js) */
+  --accent: #f5a623;
+  --accent-h: #ffb940;
+  --accent-text: #141414;
+  --accent-text-dim: #3a2a08;
+  --accent-glow: rgba(245, 166, 35, .35);
+
+  /* note text fields are light, like paper */
+  --note-bg: #f4f4f4;
+  --note-text: #111;
+  --note-border: #bbb;
+
+  /* shadows */
+  --shadow-strong: rgba(0, 0, 0, .7);
+  --shadow: rgba(0, 0, 0, .6);
+  --shadow-soft: rgba(0, 0, 0, .45);
+  --badge-ring: rgba(0, 0, 0, .5);
+
+  /* toast message */
+  --toast-bg: #000;
+  --toast-text: #fff;
+
+  /* frosted glass (help, popups) */
+  --glass-blur: blur(6px);
+  --glass-border: 1px solid rgba(255, 255, 255, .14);
+
+  /* transparent areas */
+  --checker-dark: #cfcfcf;
+  --checker-light: #fff;
+  --checkerboard: repeating-conic-gradient(var(--checker-dark) 0 25%, var(--checker-light) 0 50%);
+
+  --font: system-ui, "Segoe UI", Ubuntu, Arial, sans-serif;
+
+  /* stacking order, bottom to top */
+  --layer-shapes: 1;
+  --layer-floating: 5;
+  --layer-selection-popup: 6;
+  --layer-pipette: 7;
+  --layer-menu: 10;
+  --layer-toast: 50;
+  --layer-popup: 60;
+  --layer-key-hint: 70;
+  --layer-help: 80;
+}
+
+/* ==========================================================================
+   Base and page layout
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 var(--font);
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100vh;
+}
+
+#main {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  min-height: 0;
+}
+
+/* ==========================================================================
+   Shared controls: floating bars, buttons, icons, sliders
+   ========================================================================== */
+.floating-bar button {
+  background: none;
+  border: none;
+  padding: 5px 7px;
+  border-radius: 5px;
+  color: var(--text);
+}
+
+.floating-bar button:hover {
+  background: var(--panel3);
+  color: var(--accent);
+}
+
+.floating-bar button.on {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.floating-bar button.on:hover {
+  background: var(--accent-h);
+  color: var(--accent-text);
+}
+
+/* size comes from .icon svg below, or from #analysisBar svg */
+.floating-bar svg {
+  display: block;
+}
+
+button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 7px 12px;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--panel3);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-h);
+  border-color: var(--accent-h);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+input[type=range] {
+  width: 120px;
+  accent-color: var(--accent);
+}
+
+/* ==========================================================================
+   Image area
+   ========================================================================== */
+#stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+#stage.dragover {
+  outline: 3px dashed var(--accent);
+  outline-offset: -10px;
+}
+
+/* !important: setCursor() puts the tool's cursor inline on the stage and the canvas */
+#stage.space,
+#stage.space canvas,
+#stage.handtool,
+#stage.handtool canvas {
+  cursor: grab !important;
+}
+
+#stage.panning,
+#stage.panning canvas {
+  cursor: grabbing !important;
+}
+
+#imageCanvas {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-shadow: 0 2px 18px var(--shadow-strong);
+  touch-action: none;
+  background: var(--checkerboard) 0 0/16px 16px;
+}
+
+#shapeLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: var(--layer-shapes);
+}
+
+/* empty state */
+#emptyHint {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px;
+  border: 2px dashed var(--border);
+  border-radius: 14px;
+  max-width: 460px;
+}
+
+#emptyHint b {
+  color: var(--text);
+  font-size: 18px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+#emptyHint button {
+  margin-top: 14px;
+}
+
+/* bars and labels floating over the image */
+.floating {
+  display: none;
+  position: absolute;
+  top: 10px;
+  z-index: var(--layer-floating);
+  background: var(--floating-bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  user-select: none;
+}
+
+#zoomLabel {
+  left: 10px;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+#zoomLabel:hover {
+  color: var(--accent);
+}
+
+#helpBar {
+  left: 10px;
+  top: 50px;
+  padding: 3px;
+}
+
+#viewBar {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px;
+  gap: 2px;
+}
+
+#viewBar .bar-divider {
+  width: 1px;
+  background: var(--border);
+  margin: 3px 2px;
+}
+
+#analysisBar {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  padding: 3px;
+  gap: 2px;
+}
+
+#analysisBar button {
+  padding: 7px;
+}
+
+#analysisBar svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* colour picker: value next to the mouse */
+#pipetteTip {
+  display: none;
+  position: absolute;
+  z-index: var(--layer-pipette);
+  pointer-events: none;
+  background: var(--tooltip-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 9px;
+  gap: 9px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#pipetteTip .color-preview {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1px solid var(--preview-border);
+  background-image: var(--checkerboard);
+  background-size: 10px 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+#pipetteTip .color-preview i {
+  position: absolute;
+  inset: 0;
+}
+
+#pipetteTip b {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+#pipetteTip .muted {
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   Sidebar: notes and history
+   ========================================================================== */
+#sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  min-height: 0;
+}
+
+.section-title {
+  font-weight: 700;
+  font-size: 15px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bar);
+}
+
+.section-title small {
+  color: var(--accent);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+/* --- notes --- */
+#notes {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 10px;
+  min-height: 80px;
+}
+
+.hint {
+  color: var(--muted);
+  padding: 6px 4px;
+  font-size: 13px;
+}
+
+.note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.note:hover {
+  background: var(--panel2);
+}
+
+.note.selected {
+  border-color: var(--accent);
+  background: var(--selected-bg);
+}
+
+.note textarea {
+  flex: 1;
+  resize: none;
+  overflow: hidden;
+  min-height: 30px;
+  background: var(--note-bg);
+  color: var(--note-text);
+  border: 1px solid var(--note-border);
+  border-radius: 4px;
+  padding: 5px 8px;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.note textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* number at the start of a note; click = change colour */
+.number-badge {
+  flex: 0 0 auto;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 0 6px;
+  box-shadow: 0 0 0 2px var(--badge-ring);
+  cursor: pointer;
+}
+
+.number-badge:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* "×2": how many shapes share this number */
+.group-count {
+  margin-left: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* button that opens the text snippets */
+.snippet-button {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+  margin-top: 2px;
+}
+
+.snippet-button svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.snippet-button.open {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* reordering notes by dragging the grip */
+.grip {
+  flex: 0 0 auto;
+  cursor: grab;
+  color: var(--muted);
+  padding: 7px 2px 0;
+  margin-right: 6px;
+  user-select: none;
+  line-height: 0;
+}
+
+.grip svg {
+  width: 9px;
+  height: 16px;
+  display: block;
+}
+
+.grip:hover {
+  color: var(--accent);
+}
+
+.note.dragging {
+  opacity: .35;
+}
+
+.note.drop-before {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.note.drop-after {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+/* --- history (collapsible) --- */
+#historyPanel {
+  flex: 0 0 auto;
+  max-height: 35%;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+#historyHeader {
+  cursor: pointer;
+  user-select: none;
+}
+
+#historyHeader:hover {
+  color: var(--accent);
+}
+
+#historyHeader .chevron {
+  display: inline-block;
+  width: 12px;
+  transition: transform .15s;
+  color: var(--accent);
+}
+
+#historyPanel:not(.collapsed) #historyHeader .chevron {
+  transform: rotate(90deg);
+}
+
+#historyPanel.collapsed #historyHeader {
+  border-bottom: none;
+}
+
+#historyPanel.collapsed #historyList {
+  display: none;
+}
+
+#historyList {
+  overflow: auto;
+  padding: 6px;
+  font-size: 13px;
+}
+
+.history-item {
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.history-item:hover {
+  background: var(--panel2);
+}
+
+.history-item .time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-item .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-item.current {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.history-item.current .time {
+  color: var(--accent-text-dim);
+}
+
+.history-item.future {
+  opacity: .45;
+}
+
+/* ==========================================================================
+   Bottom bar: tools, colours, line width, menus
+   ========================================================================== */
+#bottomBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  background: var(--bar);
+  border-top: 1px solid var(--border);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+}
+
+.tool {
+  padding: 6px 9px;
+}
+
+.tool.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.tool svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+}
+
+.swatch.active {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#widthValue {
+  min-width: 22px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#fileInfo {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: auto;
+}
+
+/* drop-up menus "Delete ▾" and "Done ▾" */
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  display: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px;
+  min-width: 250px;
+  box-shadow: 0 8px 28px var(--shadow-strong);
+  z-index: var(--layer-menu);
+}
+
+.menu-wrap.open .menu {
+  display: block;
+}
+
+.menu button {
+  width: 100%;
+  border: none;
+  background: none;
+  justify-content: flex-start;
+  padding: 8px 10px;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.menu button:hover:not(:disabled) {
+  background: var(--panel3);
+  color: var(--accent);
+}
+
+.menu .icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.menu .shortcut {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu .danger {
+  color: var(--danger);
+}
+
+/* ==========================================================================
+   Popups: colour / width of the selection, note colour, text snippets
+   ========================================================================== */
+.popup {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 14px;
+  background: var(--popup-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: 0 6px 22px var(--shadow-soft);
+}
+
+.popup .color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  padding: 0;
+  border: 2px solid var(--color-dot-border);
+  cursor: pointer;
+  transition: transform .1s;
+}
+
+.popup .color-dot:hover {
+  transform: scale(1.15);
+  background-clip: padding-box;
+}
+
+.popup .color-dot.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#selectionPopup {
+  position: absolute;
+  z-index: var(--layer-selection-popup);
+}
+
+#selectionPopup .color-dots {
+  display: flex;
+  gap: 7px;
+}
+
+#selectionPopup input[type=range] {
+  width: 110px;
+  margin: 0 2px 0 6px;
+}
+
+#selectionWidthValue {
+  min-width: 18px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#colorPopup {
+  position: fixed;
+  z-index: var(--layer-popup);
+  flex-direction: column;
+}
+
+#snippetPopup {
+  position: fixed;
+  z-index: var(--layer-popup);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  padding: 5px;
+  min-width: 150px;
+}
+
+#snippetPopup .snippet {
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  justify-content: flex-start;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+#snippetPopup .snippet:hover {
+  background: var(--popup-hover);
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Help: key badges ("?" hover) and command list ("?" click)
+   ========================================================================== */
+.key-hint {
+  position: fixed;
+  z-index: var(--layer-key-hint);
+  pointer-events: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: 700 11px/1 var(--font);
+  padding: 3px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);   /* above the button */
+}
+
+.key-hint.below {
+  transform: translate(-50%, 0);
+}
+
+.key-hint.left {
+  transform: translate(-100%, -50%);
+}
+
+#helpOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-help);
+  background: var(--backdrop);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#helpOverlay.show {
+  display: flex;
+}
+
+#helpBox {
+  background: var(--help-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: 14px;
+  padding: 18px 22px;
+  max-height: 82vh;
+  overflow: auto;
+  box-shadow: 0 10px 40px var(--shadow);
+  min-width: 420px;
+}
+
+#helpBox h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--accent);
+}
+
+#helpBox h4 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+#helpBox .help-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 4px 34px;
+  width: min(900px, 88vw);
+}
+
+#helpBox .help-section {
+  break-inside: avoid;
+}
+
+#helpBox .help-row {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+#helpBox kbd {
+  font: 600 12px/1.6 var(--font);
+  background: var(--panel3);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+#helpBox .close-hint {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Toast message
+   ========================================================================== */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%);
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  padding: 9px 16px;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 18px var(--shadow);
+  z-index: var(--layer-toast);
+  max-width: 80vw;
+}
+
+#toast.show {
+  opacity: 1;
+}
