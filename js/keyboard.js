@@ -105,10 +105,11 @@ function handlePolygonKey(event){
   return true;
 }
 
-// Esc, one step at a time: close a menu → deselect → back to Select / move
+// Esc, one step at a time: close a menu → end "Save (selection)" → deselect → back to Select / move
 function escapeStep(){
   if (anyMenuOpen()) closeAllMenus();
   else if (drag) return;
+  else if (isCropping()) stopCropping();
   else if (selection.size) setSelection([]);
   else if (pen.tool !== 'select') setTool('select');
 }

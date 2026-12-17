@@ -144,6 +144,10 @@ function startGesture(event){
     drag = {mode:'split', start:point, moved:false};
     return;
   }
+  if (isCropping()){
+    startCropGesture(point);
+    return;
+  }
   if (pen.tool === 'polygon' && polygonDraft){
     addPolygonPoint(point);
     return;
@@ -234,6 +238,7 @@ function continueDrag(point, event){
 
 function hoverCursor(point){
   if (nearSplitLine(point)) return 'ew-resize';
+  if (isCropping()) return cropCursor(point);
   const single = singleSelected();
   const handle = single && handleAt(single, point);
   if (handle) return HANDLE_CURSORS[handle.name] || 'crosshair';

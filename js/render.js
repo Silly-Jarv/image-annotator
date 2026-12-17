@@ -7,6 +7,7 @@ function redraw(){
   shapeCtx.clearRect(0, 0, shapeLayer.width, shapeLayer.height);
   if (!doc.image){
     placeSelectionPopup();
+    placeCropMenu();
     return;
   }
   imageCtx.clearRect(0, 0, imageCanvas.width, imageCanvas.height);
@@ -17,11 +18,13 @@ function redraw(){
   drawSelection();
   if (drag?.mode === 'marquee') drawMarquee(marqueeRect(drag));
   if (polygonDraft) drawPolygonDraft();
+  drawCropOverlay();
   placeSelectionPopup();
+  placeCropMenu();
 }
 
 const shapeLayerTarget = () =>
-  ({ctx:shapeCtx, unit:unit(), width:imageCanvas.width, height:imageCanvas.height, mirrorText:isFlipped()});
+  ({ctx:shapeCtx, unit:unit(), width:imageCanvas.width, height:imageCanvas.height, mirrorText:isFlipped(), obstacles:doc.shapes});
 
 // the shape layer always has the size of the stage, sharp on high-DPI screens
 function resizeShapeLayer(){

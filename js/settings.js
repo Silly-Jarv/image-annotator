@@ -60,12 +60,13 @@ const SPLIT_LINE      = {shadowWidth:4, shadowColor:'rgba(0,0,0,.6)', width:2, g
 // --- shapes and numbers, in image units (see unit()) ---
 const ARROW_HEAD = {maxShareOfLength:0.6, perLineWidth:3.5, min:16, spread:Math.PI / 7};
 const LABEL = {
-  fontBase:24, fontPerLineWidth:2,     // font size = fontBase + fontPerLineWidth × line width
+  fontSize:28,                         // the same for every number
   gap:3, arrowExtraGap:2,              // distance to the shape
   borderMargin:6,                      // distance to the image border
   inkTop:0.15, inkBottom:0.85,         // the digits cover this part of the font size …
   inkHeight:0.8,                       // … so they are this high
   outlineShare:0.2, outlineMin:3,      // contrasting outline around the digits
+  searchStep:0.5, searchRadius:8,      // no free spot next to the shape: search around it (× font size)
 };
 const ELLIPSE_SEGMENTS  = 72;      // an ellipse is checked as a polygon with this many corners
 const MARQUEE_MIN_SHARE = 0.25;    // share of a shape's line that must lie inside the selection rectangle
@@ -82,6 +83,14 @@ const NOTES_PANEL = {
   minWidth:320, shareOfImage:0.35, minFontSize:16, widthPerFontSize:20,
   lineHeight:1.35, padding:1.2, badge:1.7, textGap:0.7, badgeFont:0.95, badgeOutline:0.1,
   background:'#f6f7f9', divider:'#d5d8dd', text:'#1b1c1f', badgeBorder:'#333',
+};
+
+// --- "Save (selection)": darkening, saved margin (image pixels), which shapes are saved ---
+const CROP = {
+  dimColor:'rgba(0,0,0,.25)',          // over the image outside the area (black, 75 % transparent)
+  marginShare:0.1, marginMin:10, marginMax:50,   // margin around the area: 10 % of its size, 10 … 50 px
+  minShapeShare:0.75,                  // share of a shape's line that must lie in the saved part
+  fileSuffix:'_selection',
 };
 
 // --- floating elements, in screen pixels ---

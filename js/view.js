@@ -2,6 +2,7 @@
 'use strict';
 
 function setupCanvas(){
+  stopCropping();                               // the area belonged to the previous image
   const hasImage = !!doc.image;
   showImageArea(hasImage);
   if (!hasImage){

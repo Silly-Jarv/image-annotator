@@ -84,6 +84,12 @@ const HELP = [
     ['Ctrl + Shift + S', 'Save as …'],
     ['Ctrl + Shift + C', 'Copy to clipboard'],
   ]],
+  ['Save (selection) button', [
+    ['Drag', 'Choose the part to save (a new drag replaces it)'],
+    ['Drag inside / a handle', 'Move / resize it'],
+    ['Menu under it', 'Save, save as or copy only that part'],
+    ['Esc', 'End (also the button again, or a drawing tool)'],
+  ]],
 ];
 
 const escapeHtml = text => text.replace(/[&<>]/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[character]));

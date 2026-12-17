@@ -33,14 +33,44 @@ function wrapParagraph(ctx, paragraph, maxWidth){
   return lines;
 }
 
-// The saved image: the picture with its shapes, plus a panel with the notes on the right.
-// background: colour behind transparent parts of the image, or null to keep them transparent.
-function renderExport(background){
-  const width = doc.image.naturalWidth;
-  const height = doc.image.naturalHeight;
-  const notes = numberedShapes()
+// What is saved: the whole image, or only a part of it ("Save (selection)", see crop.js).
+//   region: the part of the image {x, y, w, h}; shapes: the shapes drawn on it;
+//   complete: true when everything is saved, so there are no unsaved changes afterwards
+function wholeImageExport(){
+  const region = {x:0, y:0, w:doc.image.naturalWidth, h:doc.image.naturalHeight};
+  return {region, shapes:doc.shapes, fileName:exportName(), complete:true};
+}
+
+// the notes of the numbers that have a shape in the saved part; numbers stay as on screen
+function notesFor(shapes){
+  const savedGroups = new Set(shapes.filter(isNumbered).map(groupOf));
+  return numberedShapes()
     .map((shape, index) => ({shape, number:index + 1, text:shape.note.trim()}))
-    .filter(note => note.text);
+    .filter(note => note.text && savedGroups.has(groupOf(note.shape)));
+}
+
+// A saved part is enlarged by a whole number (2×, 3×, …) as far as it still fits the original image size,
+// so its pixels stay sharp squares. The whole image: 1×.
+const exportZoom = region =>
+  Math.max(1, Math.floor(Math.min(doc.image.naturalWidth / region.w, doc.image.naturalHeight / region.h)));
+
+// Lines and numbers are drawn at the size they have on an image as large as the saved one,
+// not enlarged with the pixels (the drawing is scaled by the zoom, so the unit is divided by it).
+function exportTarget(ctx, saved){
+  const zoom = exportZoom(saved.region);
+  const unitOfSavedImage = unitForSize(saved.region.w * zoom, saved.region.h * zoom);
+  return {ctx, unit:unitOfSavedImage / zoom, width:doc.image.naturalWidth, height:doc.image.naturalHeight,
+    mirrorText:false, area:saved.region, obstacles:saved.shapes};
+}
+
+// The saved image: the picture (or a part of it) with its shapes, plus a panel with the notes on the right.
+// background: colour behind transparent parts of the image, or null to keep them transparent.
+function renderExport(background, saved){
+  const {region, shapes} = saved;
+  const zoom = exportZoom(region);
+  const width = region.w * zoom;
+  const height = region.h * zoom;
+  const notes = notesFor(shapes);
   const canvas = create('canvas');
   const ctx = canvas.getContext('2d');
   const panel = notes.length ? layoutNotesPanel(ctx, notes, width) : null;
@@ -51,12 +81,15 @@ function renderExport(background){
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   if (!background && panel) ctx.clearRect(0, 0, width, height);     // keep the image's transparency
-  ctx.drawImage(doc.image, 0, 0);
+  ctx.imageSmoothingEnabled = false;                     // enlarged pixels stay sharp
+  ctx.drawImage(doc.image, region.x, region.y, region.w, region.h, 0, 0, width, height);
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, width, height);
-  ctx.clip();                                            // only the part of the shapes inside the image
-  drawAllShapes({ctx, unit:unit(), width, height, mirrorText:false});
+  ctx.clip();                                            // only the part of the shapes inside the saved part
+  ctx.scale(zoom, zoom);
+  ctx.translate(-region.x, -region.y);
+  drawShapes(exportTarget(ctx, saved), shapes);
   ctx.restore();
   if (panel) drawNotesPanel(ctx, panel);
   return canvas;
@@ -122,7 +155,7 @@ function drawNoteText(ctx, panel, item){
 
 const toBlob = (canvas, type) => new Promise((resolve, reject) =>
   canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Export failed')), type, JPEG_QUALITY));
-const exportName = () => (doc.fileName.replace(/\.[^.]+$/, '') || 'image') + '_annotated.png';
+const exportName = (suffix = '') => (doc.fileName.replace(/\.[^.]+$/, '') || 'image') + '_annotated' + suffix + '.png';
 
 // ---------- saving ----------
 const SAVE_TYPES = [
@@ -130,17 +163,19 @@ const SAVE_TYPES = [
   {description:'JPEG image', accept:{'image/jpeg':['.jpg', '.jpeg']}},
 ];
 
+// exportOf: makes the description of what is saved (wholeImageExport or selectionExport)
+
 // Save: straight into the browser's download folder, no dialog
-async function saveToDownloads(){
+async function saveToDownloads(exportOf = wholeImageExport){
   if (!canExport()) return;
-  await downloadExport();
+  await downloadExport(exportOf());
 }
 
 // Save as: a dialog where the user picks folder and name (it starts in the last folder used)
-async function saveAs(){
+async function saveAs(exportOf = wholeImageExport){
   if (!canExport()) return;
-  if (window.showSaveFilePicker) await saveWithDialog({id:'image-save'});
-  else await downloadExport();                  // browsers without a save dialog (e.g. Firefox)
+  if (window.showSaveFilePicker) await saveWithDialog({id:'image-save'}, exportOf());
+  else await downloadExport(exportOf());       // browsers without a save dialog (e.g. Firefox)
 }
 
 function canExport(){
@@ -152,15 +187,15 @@ function canExport(){
   return true;
 }
 
-async function saveWithDialog(location){
+async function saveWithDialog(location, saved){
   try {
-    const handle = await window.showSaveFilePicker({suggestedName:exportName(), types:SAVE_TYPES, ...location});
+    const handle = await window.showSaveFilePicker({suggestedName:saved.fileName, types:SAVE_TYPES, ...location});
     const isJpeg = /\.jpe?g$/i.test(handle.name);
-    const blob = await toBlob(renderExport(isJpeg ? WHITE : null), isJpeg ? 'image/jpeg' : 'image/png');
+    const blob = await toBlob(renderExport(isJpeg ? WHITE : null, saved), isJpeg ? 'image/jpeg' : 'image/png');
     const writable = await handle.createWritable();
     await writable.write(blob);
     await writable.close();
-    markSaved();
+    if (saved.complete) markSaved();
     toast('Saved: ' + handle.name);
   } catch (error) {
     if (error.name !== 'AbortError') toast('Saving failed: ' + error.message, 4000);
@@ -168,26 +203,26 @@ async function saveWithDialog(location){
 }
 
 // a regular download into the browser's download folder
-async function downloadExport(){
-  const name = exportName();
-  const blob = await toBlob(renderExport(null), 'image/png');
+async function downloadExport(saved){
+  const name = saved.fileName;
+  const blob = await toBlob(renderExport(null, saved), 'image/png');
   const link = create('a', {href:URL.createObjectURL(blob), download:name});
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-  markSaved();
+  if (saved.complete) markSaved();
   toast('Saved to the download folder: ' + name, 4000);
 }
 
-async function copyToClipboard(){
+async function copyToClipboard(exportOf = wholeImageExport){
   if (!canExport()) return;
   try {
-    await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(renderExport(null), 'image/png')})]);
+    await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(renderExport(null, exportOf()), 'image/png')})]);
     toast('Image copied to clipboard.');
   } catch (error) {
     toast('Copy failed: ' + error.message, 4000);
   }
 }
 
-$('#saveToDownloads').onclick = saveToDownloads;
-$('#saveAs').onclick = saveAs;
-$('#copyImage').onclick = copyToClipboard;
+$('#saveToDownloads').onclick = () => saveToDownloads();
+$('#saveAs').onclick = () => saveAs();
+$('#copyImage').onclick = () => copyToClipboard();

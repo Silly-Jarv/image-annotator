@@ -782,6 +782,17 @@ input[type=range] {
   margin: 0 2px 0 6px;
 }
 
+/* "Save (selection)": the save menu under the area, and the button while the mode is on */
+#cropMenu {
+  position: absolute;
+  z-index: var(--layer-selection-popup);
+}
+
+#saveSelectionButton.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 #selectionWidthValue {
   min-width: 18px;
   text-align: right;

@@ -51,19 +51,23 @@ selectionPopup.addEventListener('pointerdown', event => event.stopPropagation())
 selectionPopup.addEventListener('wheel', event => event.stopPropagation());
 
 function placeSelectionPopup(){
-  const shapes = (doc.image && (!drag || drag.mode === 'split')) ? selectedShapes() : [];
+  const shapes = (doc.image && !isCropping() && (!drag || drag.mode === 'split')) ? selectedShapes() : [];
   if (!shapes.length){
     selectionPopup.style.display = 'none';
     return;
   }
   showSingleShapeValues(shapes.length === 1 ? shapes[0] : null);
   selectionPopup.style.display = 'flex';
-  const box = screenBoundsOf(shapes);
-  const width = selectionPopup.offsetWidth;
-  const height = selectionPopup.offsetHeight;
+  placeUnder(selectionPopup, screenBoundsOf(shapes));
+}
+
+// a shown floating menu goes centred under the screen box – above it when there is no room below
+function placeUnder(element, box){
+  const width = element.offsetWidth;
+  const height = element.offsetHeight;
   let top = box.bottom + SELECTION_POPUP_GAP;
-  if (top + height > stage.clientHeight - POPUP_MARGIN) top = box.top - height - SELECTION_POPUP_GAP;   // no room below → above
-  placeAt(selectionPopup,
+  if (top + height > stage.clientHeight - POPUP_MARGIN) top = box.top - height - SELECTION_POPUP_GAP;
+  placeAt(element,
     clamp((box.left + box.right) / 2 - width / 2, POPUP_MARGIN, stage.clientWidth - width - POPUP_MARGIN),
     clamp(top, POPUP_MARGIN, stage.clientHeight - height - POPUP_MARGIN));
 }
@@ -185,7 +189,7 @@ notesList.addEventListener('scroll', () => {
   colorPopup.hide();
 });
 
-// ---------- drop-down menus (Delete, Done) ----------
+// ---------- drop-down menus (Delete, Save) ----------
 function closeDropDowns(){
   $$('.menu-wrap.open').forEach(menu => menu.classList.remove('open'));
 }

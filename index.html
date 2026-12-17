@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Image Annotator 1.5.2</title>
-<link rel="stylesheet" href="css/image-annotator.css?v=1.5.2">
+<title>Image Annotator 1.5.4</title>
+<link rel="stylesheet" href="css/image-annotator.css?v=1.5.4">
 </head>
 <body>
 <div id="app">
@@ -19,6 +19,11 @@
       <canvas id="shapeLayer"></canvas>
       <div id="analysisBar" class="floating floating-bar"></div>
       <div id="selectionPopup" class="popup"><div class="color-dots"></div><input type="range" id="selectionWidth" min="1" max="20" title="Line width"><span id="selectionWidthValue"></span></div>
+      <div id="cropMenu" class="popup">
+        <button id="cropSave" title="Save the selected part into the download folder"><span class="icon" data-icon="icon_save"></span>Save</button>
+        <button id="cropSaveAs" title="Save the selected part – choose folder and name"><span class="icon" data-icon="icon_save_as"></span>Save as …</button>
+        <button id="cropCopy" title="Copy the selected part to the clipboard"><span class="icon" data-icon="icon_copy"></span>Copy to clipboard</button>
+      </div>
       <div id="pipetteTip"><div class="color-preview"><i></i></div><div><b class="hex"></b><br><span class="rgb"></span><br><span class="muted position"></span></div></div>
       <div id="zoomLabel" class="floating" title="Current zoom">100%</div>
       <div id="helpBar" class="floating floating-bar"><button id="helpButton" title="Shortcuts (hover) / all commands (click)"><span class="icon" data-icon="icon_help"></span></button></div>
@@ -86,13 +91,14 @@
         </div>
       </div>
       <div class="menu-wrap">
-        <button id="doneButton" class="primary" data-menu><span class="icon" data-icon="icon_done"></span>Done ▾</button>
+        <button id="saveMenuButton" class="primary" data-menu><span class="icon" data-icon="icon_done"></span>Save ▾</button>
         <div class="menu">
           <button id="saveToDownloads"><span class="icon" data-icon="icon_save"></span>Save</button>
           <button id="saveAs"><span class="icon" data-icon="icon_save_as"></span>Save as …</button>
           <button id="copyImage"><span class="icon" data-icon="icon_copy"></span>Copy to clipboard</button>
         </div>
       </div>
+      <button id="saveSelectionButton" title="Drag an area on the image and save only that part (Esc ends)"><span class="icon" data-icon="icon_save_selection"></span>Save (selection)</button>
     </div>
 
     <div id="fileInfo"></div>
@@ -105,30 +111,31 @@
 <div id="helpOverlay"><div id="helpBox"></div></div>
 
 <!-- order matters: each file may use what the files above it define -->
-<script src="js/helpers.js?v=1.5.2"></script>
-<script src="js/icons.js?v=1.5.2"></script>
-<script src="js/settings.js?v=1.5.2"></script>
-<script src="js/state.js?v=1.5.2"></script>
-<script src="js/geometry.js?v=1.5.2"></script>
-<script src="js/shape-types.js?v=1.5.2"></script>
-<script src="js/shapes.js?v=1.5.2"></script>
-<script src="js/labels.js?v=1.5.2"></script>
-<script src="js/history.js?v=1.5.2"></script>
-<script src="js/view.js?v=1.5.2"></script>
-<script src="js/analysis.js?v=1.5.2"></script>
-<script src="js/render.js?v=1.5.2"></script>
-<script src="js/polygon.js?v=1.5.2"></script>
-<script src="js/hit-testing.js?v=1.5.2"></script>
-<script src="js/selection.js?v=1.5.2"></script>
-<script src="js/linking.js?v=1.5.2"></script>
-<script src="js/pointer.js?v=1.5.2"></script>
-<script src="js/notes.js?v=1.5.2"></script>
-<script src="js/toolbar.js?v=1.5.2"></script>
-<script src="js/menus.js?v=1.5.2"></script>
-<script src="js/loading.js?v=1.5.2"></script>
-<script src="js/export.js?v=1.5.2"></script>
-<script src="js/keyboard.js?v=1.5.2"></script>
-<script src="js/help.js?v=1.5.2"></script>
-<script src="js/main.js?v=1.5.2"></script>
+<script src="js/helpers.js?v=1.5.4"></script>
+<script src="js/icons.js?v=1.5.4"></script>
+<script src="js/settings.js?v=1.5.4"></script>
+<script src="js/state.js?v=1.5.4"></script>
+<script src="js/geometry.js?v=1.5.4"></script>
+<script src="js/shape-types.js?v=1.5.4"></script>
+<script src="js/shapes.js?v=1.5.4"></script>
+<script src="js/labels.js?v=1.5.4"></script>
+<script src="js/history.js?v=1.5.4"></script>
+<script src="js/view.js?v=1.5.4"></script>
+<script src="js/analysis.js?v=1.5.4"></script>
+<script src="js/render.js?v=1.5.4"></script>
+<script src="js/polygon.js?v=1.5.4"></script>
+<script src="js/hit-testing.js?v=1.5.4"></script>
+<script src="js/selection.js?v=1.5.4"></script>
+<script src="js/linking.js?v=1.5.4"></script>
+<script src="js/pointer.js?v=1.5.4"></script>
+<script src="js/crop.js?v=1.5.4"></script>
+<script src="js/notes.js?v=1.5.4"></script>
+<script src="js/toolbar.js?v=1.5.4"></script>
+<script src="js/menus.js?v=1.5.4"></script>
+<script src="js/loading.js?v=1.5.4"></script>
+<script src="js/export.js?v=1.5.4"></script>
+<script src="js/keyboard.js?v=1.5.4"></script>
+<script src="js/help.js?v=1.5.4"></script>
+<script src="js/main.js?v=1.5.4"></script>
 </body>
 </html>

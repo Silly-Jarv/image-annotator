@@ -5,6 +5,7 @@ const toolButtons = $$('.tool');
 
 function setTool(id){
   if (id !== pen.tool) cancelPolygon();
+  if (id in ShapeTypes) stopCropping();         // a drawing tool ends "Save (selection)"
   pen.tool = id;
   toolButtons.forEach(button => button.classList.toggle('active', button.dataset.tool === id));
   setCursor(id === 'select' ? 'default' : 'crosshair');

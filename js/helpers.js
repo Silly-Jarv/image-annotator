@@ -9,7 +9,9 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 
 // Line widths and number sizes grow with the image: 1 unit per 1000 px of its longer side
-const unitFor = image => image ? Math.max(1, Math.max(image.naturalWidth, image.naturalHeight) / 1000) : 1;
+// line widths and numbers grow with the image: 1 unit per 1000 pixels of its longer side (at least 1)
+const unitForSize = (width, height) => Math.max(1, Math.max(width, height) / 1000);
+const unitFor = image => image ? unitForSize(image.naturalWidth, image.naturalHeight) : 1;
 const unit = () => unitFor(doc.image);
 // size of one screen pixel in image coordinates
 const pixelSize = () => 1 / (view.zoom || 1);

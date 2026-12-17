@@ -16,6 +16,7 @@ let drag = null;                    // {mode, start, moved, …} – see DragMod
 let polygonDraft = null;            // polygon being drawn: {pts:[…], cursor:{x, y}, linkSource}
 let panGesture = null;              // {x, y, panX, panY} while the image is being moved
 let spaceHeld = false;
+let crop = null;                    // "Save (selection)" is on: {area} – null, or a rectangle (see crop.js)
 
 const stage = $('#stage');
 const zoomLabel = $('#zoomLabel');

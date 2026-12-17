@@ -81,7 +81,7 @@ function updateButtonsAndInfo(){
   const hasImage = !!doc.image;
   $('#undoButton').disabled = undoHistory.index <= 0;
   $('#redoButton').disabled = undoHistory.index >= undoHistory.entries.length - 1;
-  for (const id of ['#saveToDownloads', '#saveAs', '#copyImage', '#deleteAnnotations']) $(id).disabled = !hasImage;
+  for (const id of ['#saveToDownloads', '#saveAs', '#copyImage', '#saveSelectionButton', '#deleteAnnotations']) $(id).disabled = !hasImage;
   $('#deleteSelectedShapes').disabled = !selection.size;
   $('#fileInfo').textContent = hasImage ? fileInfoText() : '';
 }
